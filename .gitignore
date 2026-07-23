@@ -31,6 +31,7 @@ go.work.sum
 # .idea/
 # .vscode/
 
+.info/
 .claude
-ÑLAUDE.md
+CLAUDE.md
 AGENTS.md

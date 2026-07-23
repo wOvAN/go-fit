@@ -148,6 +148,15 @@ func ReverseScaleOffset(value, scale, offset float64) int64 {
 	return int64((value + offset) * scale)
 }
 
+// ScaleOffsetInt applies scale and offset to an integer raw value.
+// Formula: result = (float64(raw) / scale) - offset
+func ScaleOffsetInt(raw int64, scale, offset float64) float64 {
+	if scale == 0 {
+		scale = 1
+	}
+	return (float64(raw) / scale) - offset
+}
+
 // FormatDuration formats a duration in seconds to HH:MM:SS
 func FormatDuration(seconds float64) string {
 	hours := int(seconds) / 3600

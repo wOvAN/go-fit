@@ -583,3 +583,129 @@ func TestPoolSwimLengths(t *testing.T) {
 		t.Logf("Decoded %d lengths from activity_poolswim.fit", len(fitFile.Lengths))
 	}
 }
+
+// TestDecodeIgpsportActivity tests decoding a real iGPSport activity file
+func TestDecodeIgpsportActivity(t *testing.T) {
+	file, err := os.Open(testdataPath("igpsport/2026-01-20-00-22-03.fit"))
+	if err != nil {
+		t.Fatalf("Failed to open igpsport/2026-01-20-00-22-03.fit: %v", err)
+	}
+	defer func() { _ = file.Close() }()
+
+	decoder := newTestdataDecoder(file)
+	fitFile, err := decoder.Decode()
+	if err != nil {
+		t.Fatalf("Failed to decode igpsport/2026-01-20-00-22-03.fit: %v", err)
+	}
+
+	// Verify header
+	if fitFile.Header == nil {
+		t.Fatal("Header is nil")
+	}
+	if fitFile.Header.DataType != ".FIT" {
+		t.Errorf("Header.DataType = %q, want \".FIT\"", fitFile.Header.DataType)
+	}
+
+	// Verify FileId
+	if fitFile.FileId == nil {
+		t.Fatal("FileId is nil")
+	}
+	if fitFile.FileId.Type != FileActivity {
+		t.Errorf("FileId.Type = %d, want %d (FileActivity)", fitFile.FileId.Type, FileActivity)
+	}
+	if fitFile.FileId.Manufacturer != ManufacturerIgpsport {
+		t.Errorf("FileId.Manufacturer = %d, want %d (ManufacturerIgpsport)",
+			fitFile.FileId.Manufacturer, ManufacturerIgpsport)
+	}
+	if fitFile.FileId.Product != 800 {
+		t.Errorf("FileId.Product = %d, want 800", fitFile.FileId.Product)
+	}
+
+	// Verify FileCreator
+	if fitFile.FileCreator == nil {
+		t.Fatal("FileCreator is nil")
+	}
+	if fitFile.FileCreator.SoftwareVersion != 167 {
+		t.Errorf("FileCreator.SoftwareVersion = %d, want 167", fitFile.FileCreator.SoftwareVersion)
+	}
+
+	// Verify device info
+	if len(fitFile.DeviceInfos) == 0 {
+		t.Error("No DeviceInfos found")
+	} else {
+		dev := fitFile.DeviceInfos[0]
+		if dev.Manufacturer != ManufacturerIgpsport {
+			t.Errorf("DeviceInfo[0].Manufacturer = %d, want %d", dev.Manufacturer, ManufacturerIgpsport)
+		}
+		if dev.Product != 800 {
+			t.Errorf("DeviceInfo[0].Product = %d, want 800", dev.Product)
+		}
+	}
+
+	// Verify records
+	if len(fitFile.Records) == 0 {
+		t.Error("No records found")
+	}
+	t.Logf("Decoded %d records from igpsport activity", len(fitFile.Records))
+	if len(fitFile.Records) > 0 {
+		rec := fitFile.Records[0]
+		if rec.HeartRate == 0 {
+			t.Error("First record has no heart rate data")
+		}
+		if rec.Cadence == 0 {
+			t.Error("First record has no cadence data")
+		}
+	}
+
+	// Verify session
+	if len(fitFile.Sessions) != 1 {
+		t.Fatalf("Expected 1 session, got %d", len(fitFile.Sessions))
+	}
+	session := fitFile.Sessions[0]
+	if session.Sport != SportCycling {
+		t.Errorf("Session.Sport = %d, want %d (SportCycling)", session.Sport, SportCycling)
+	}
+	if session.SubSport != SubSportRoad {
+		t.Errorf("Session.SubSport = %d, want %d (SubSportRoad)", session.SubSport, SubSportRoad)
+	}
+	if session.TotalElapsedTime == 0 {
+		t.Error("Session.TotalElapsedTime is 0")
+	}
+	if session.AvgHeartRate == 0 {
+		t.Error("Session.AvgHeartRate is 0")
+	}
+	if session.MaxHeartRate == 0 {
+		t.Error("Session.MaxHeartRate is 0")
+	}
+
+	// Verify lap
+	if len(fitFile.Laps) != 1 {
+		t.Fatalf("Expected 1 lap, got %d", len(fitFile.Laps))
+	}
+	lap := fitFile.Laps[0]
+	if lap.Sport != SportCycling {
+		t.Errorf("Lap.Sport = %d, want %d (SportCycling)", lap.Sport, SportCycling)
+	}
+
+	// Verify events
+	if len(fitFile.Events) == 0 {
+		t.Error("No events found")
+	}
+	// Should have timer start/stop events
+	hasTimerStart := false
+	hasTimerStop := false
+	for _, ev := range fitFile.Events {
+		if ev.Event == 0 && ev.EventType == 0 {
+			hasTimerStart = true
+		}
+		if ev.Event == 0 && ev.EventType == 1 {
+			hasTimerStop = true
+		}
+	}
+	if !hasTimerStart {
+		t.Error("No timer start event found")
+	}
+	if !hasTimerStop {
+		t.Error("No timer stop event found")
+	}
+}
